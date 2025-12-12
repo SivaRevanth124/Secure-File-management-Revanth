@@ -1,0 +1,123 @@
+import requests
+import json
+import re
+
+def shorten_url(long_url):
+    if not long_url:
+        return None
+    
+    try:
+        headers = {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36',
+            'Referer': 'https://freelyshrink.com/',
+        }
+        
+        data = {'long_url': long_url}
+        
+        response = requests.post(
+            'https://freelyshrink.com/shorten.php',
+            headers=headers,
+            data=data,
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            if 'code=' in response.url:
+                code = response.url.split('code=')[1].split('&')[0]
+            else:
+                match = re.search(r'code=([a-zA-Z0-9]+)', response.text)
+                if match:
+                    code = match.group(1)
+                else:
+                    return None
+            
+            return f"https://hosturl.link/{code}"
+        return None
+        
+    except Exception as e:
+        return None
+
+API_URL = "https://vidssave.com/api/proxy"
+
+yt = input("Enter YouTube URL:\n> ").strip()
+
+payload = {
+    "url": "/media/parse",
+    "data": {
+        "origin": "source",
+        "link": yt
+    },
+    "token": ""
+}
+
+headers = {
+    "User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36",
+    "Accept": "*/*",
+    "Content-Type": "application/json",
+    "Origin": "https://vidssave.com",
+    "Referer": "https://vidssave.com/yt"
+}
+
+try:
+    session = requests.Session()
+    session.get("https://vidssave.com/yt", headers=headers)
+    response = session.post(API_URL, headers=headers, json=payload)
+
+    if response.status_code == 200:
+        data = response.json()
+        
+        if data.get("status") == 1 and "data" in data:
+            video_info = data["data"]
+            results = []
+            
+            thumbnail_url = video_info.get("thumbnail", "")
+            shortened_thumbnail = shorten_url(thumbnail_url) if thumbnail_url else ""
+            
+            for resource in video_info.get("resources", []):
+                if resource.get("download_url") and resource.get("download_mode") == "check_download":
+                    quality = resource.get("quality", "N/A")
+                    file_format = resource.get("format", "N/A")
+                    file_size = resource.get("size", 0)
+                    original_url = resource.get("download_url")
+                    
+                    shortened_url = shorten_url(original_url)
+                    
+                    if shortened_url:
+                        results.append({
+                            "quality": quality,
+                            "format": file_format,
+                            "size": file_size,
+                            "download": shortened_url
+                        })
+            
+            output_data = {
+                "title": video_info.get("title", ""),
+                "duration": video_info.get("duration", 0),
+                "thumbnail": shortened_thumbnail if shortened_thumbnail else thumbnail_url,
+                "data": results
+            }
+            
+            final_output = {
+                "response": output_data,
+                "credit": "Ravi - @deantops"
+            }
+            
+            print(json.dumps(final_output, indent=4))
+            
+        else:
+            print(json.dumps({
+                "error": "Invalid response from API",
+                "credit": "Ravi - @deantops"
+            }, indent=4))
+    else:
+        print(json.dumps({
+            "error": f"API request failed with status {response.status_code}",
+            "credit": "Ravi - @deantops"
+        }, indent=4))
+
+except Exception as e:
+    print(json.dumps({
+        "error": str(e),
+        "credit": "Ravi - @deantops"
+    }, indent=4))

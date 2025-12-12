@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activity Logs - Secure File System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+
+    <div class="container">
+        <header>
+            <h1>Activity Logs</h1>
+            <p>Track all file operations and user activities</p>
+            <div class="header-actions">
+                {% if user %}
+                    <a href="{{ url_for('dashboard') }}" class="btn-header">Dashboard</a>
+                    <a href="{{ url_for('logout') }}" class="btn-header">Logout</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <main>
+            <div class="card files-card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="ph ph-list-bullets"></i> Recent Activities</h3>
+                    <span class="file-count">{{ logs|length }} entries</span>
+                </div>
+                
+                {% if logs %}
+                <div class="files-table-wrapper">
+                    <table class="files-table logs-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>Details</th>
+                                <th>IP Address</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs %}
+                            <tr class="{{ 'warning-row' if 'failed' in log.action else '' }}">
+                                <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M') if log.timestamp else 'N/A' }}</td>
+                                <td>{{ log.user.name if log.user else 'Guest' }}</td>
+                                <td>
+                                    <span class="action-badge {{ log.action }}">
+                                        {% if log.action == 'login' %}<i class="ph ph-sign-in"></i>
+                                        {% elif log.action == 'logout' %}<i class="ph ph-sign-out"></i>
+                                        {% elif log.action == 'upload' %}<i class="ph ph-upload"></i>
+                                        {% elif log.action == 'download' %}<i class="ph ph-download"></i>
+                                        {% elif log.action == 'encrypt' %}<i class="ph ph-lock"></i>
+                                        {% elif log.action == 'decrypt' %}<i class="ph ph-lock-open"></i>
+                                        {% elif log.action == 'share' %}<i class="ph ph-share-network"></i>
+                                        {% elif log.action == 'delete' %}<i class="ph ph-trash"></i>
+                                        {% elif 'failed' in log.action %}<i class="ph ph-warning"></i>
+                                        {% else %}<i class="ph ph-activity"></i>{% endif %}
+                                        {{ log.action }}
+                                    </span>
+                                </td>
+                                <td class="details-cell">{{ log.details[:50] if log.details else '-' }}{% if log.details and log.details|length > 50 %}...{% endif %}</td>
+                                <td><code>{{ log.ip_address or '-' }}</code></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="ph ph-list-bullets"></i>
+                    <p>No activity logs yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+
+        <footer>
+            <p>Operating System Project - Activity Audit Trail</p>
+        </footer>
+    </div>
+
+    <style>
+        .action-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            background: rgba(99, 102, 241, 0.2);
+            color: #a5b4fc;
+        }
+        .action-badge.login, .action-badge.signup { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+        .action-badge.logout { background: rgba(156, 163, 175, 0.2); color: #d1d5db; }
+        .action-badge.encrypt { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
+        .action-badge.decrypt { background: rgba(236, 72, 153, 0.2); color: #f9a8d4; }
+        .action-badge.upload { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+        .action-badge.download { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+        .action-badge.share { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+        .action-badge.delete { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+        .action-badge.login_failed { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+        .details-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+        .logs-table code { font-size: 0.75rem; background: rgba(0,0,0,0.2); padding: 0.25rem 0.5rem; border-radius: 4px; }
+    </style>
+</body>
+</html>
